@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+*.rsr23
+!/RSDatabase1.rsr23
+!/RSDatabase1-Phase3.rsr23
+*.ldb
+Backup/
+*.zip
+*.log
