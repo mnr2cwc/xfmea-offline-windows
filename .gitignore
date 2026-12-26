@@ -12,3 +12,6 @@ dist/
 Backup/
 *.zip
 *.log
+
+wheels/
+*.whl

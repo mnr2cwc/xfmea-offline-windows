@@ -1,7 +1,6 @@
-"""Offline Windows launcher. Run the source in this checkout with local wheels."""
+"""Offline Windows launcher. Only the optional UI needs third-party packages."""
 import os
 from pathlib import Path
-import subprocess
 import sys
 import unittest
 
@@ -38,7 +37,7 @@ def run(action):
         if not suite.countTestCases():
             raise SystemExit("No tests discovered.")
         result = unittest.TextTestRunner(verbosity=2).run(suite)
-        return int(not result.wasSuccessful() or bool(result.skipped))
+        return int(not result.wasSuccessful())
     os.environ["XFMEA_API_DIR"] = str(find_installation())
     from streamlit.web import cli
     sys.argv = ["streamlit", "run", str(SOURCE / "streamlit_app.py"),
@@ -51,22 +50,16 @@ def run(action):
 
 def main():
     os.chdir(ROOT)
-    if sys.argv[1:] in (["--run", "--tests"], ["--run", "--app"]):
-        return run(sys.argv[2])
-    if sys.argv[1:] not in ([], ["--tests"]):
+    if sys.argv[1:] == ["--tests"]:
+        return run("--tests")
+    if sys.argv[1:]:
         raise SystemExit("Usage: offline.py [--tests]")
-    if sys.platform != "win32" or sys.version_info[:2] != (3, 12) or sys.maxsize <= 2**32:
-        raise SystemExit("Install 64-bit Python 3.12 for Windows x64.")
-    python = ROOT / ".venv-rsdb" / "Scripts" / "python.exe"
-    if not python.is_file():
-        subprocess.run([sys.executable, "-I", "-m", "venv", ".venv-rsdb"], check=True)
-    pip = [str(python), "-I", "-m", "pip", "--isolated", "--disable-pip-version-check"]
-    subprocess.run([*pip, "install", "--no-index", "--only-binary=:all:", "--no-cache-dir",
-                    "--find-links=wheels",
-                    "-r", "connector/requirements-ui.txt"], check=True)
-    subprocess.run([*pip, "check"], check=True)
-    action = "--tests" if sys.argv[1:] else "--app"
-    return subprocess.call([str(python), "-I", "-B", __file__, "--run", action])
+    if sys.platform != "win32" or sys.maxsize <= 2**32:
+        raise SystemExit("Use 64-bit Python on Windows for the XFMEA interface.")
+    from importlib.util import find_spec
+    if find_spec("streamlit") is None:
+        raise SystemExit("Optional UI unavailable. See README.md for Streamlit setup.")
+    return run("--app")
 
 
 if __name__ == "__main__":

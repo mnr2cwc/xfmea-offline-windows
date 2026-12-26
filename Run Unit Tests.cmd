@@ -1,11 +1,15 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-py -3.12 -c "import sys" >nul 2>&1
-if errorlevel 1 (
-    python -I offline.py --tests
+if exist ".venv-rsdb\Scripts\python.exe" (
+    ".venv-rsdb\Scripts\python.exe" -I -B offline.py --tests
 ) else (
-    py -3.12 -I offline.py --tests
+    py -3 -I -B -c "import sys" >nul 2>&1
+    if errorlevel 1 (
+        python -I -B offline.py --tests
+    ) else (
+        py -3 -I -B offline.py --tests
+    )
 )
 set "result=%errorlevel%"
 echo.
