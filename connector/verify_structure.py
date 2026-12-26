@@ -1,7 +1,6 @@
 """Check Phase 3 on a fresh copy of the closed RSDatabase1 sample."""
 import argparse
 from pathlib import Path
-from xfmea.backends import use_rsdb
 from uuid import uuid4
 
 from verify_hierarchy import build
@@ -45,18 +44,15 @@ def check(p, ids):
 
 
 def verify(source, output):
-    windows = use_rsdb()
-    with edit_project_copy(source, output, project_id=1, user_id=None if windows else 1) as p:
-        if windows:
-            before = p.records()
-            check(p, exercise(p))
-            p.rollback()
-            if p.refresh() != before:
-                raise RuntimeError("Rollback left changes")
+    with edit_project_copy(source, output, project_id=1) as p:
+        before = p.records()
+        check(p, exercise(p))
+        p.rollback()
+        if p.refresh() != before:
+            raise RuntimeError("Rollback left changes")
         ids = exercise(p)
         check(p, ids)
-        if windows:
-            p.commit()
+        p.commit()
     check(ProjectView(read_project(output, 1)), ids)
     return ids
 

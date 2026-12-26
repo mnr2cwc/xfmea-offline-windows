@@ -2,7 +2,6 @@
 from contextlib import contextmanager, redirect_stdout
 from io import StringIO
 from pathlib import Path
-import os
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
@@ -16,7 +15,6 @@ from xfmea_tester import main
 
 class FileSessionCase(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.dict(os.environ, XFMEA_BACKEND="rsdb"))
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name).resolve() / "test file.rsr23"

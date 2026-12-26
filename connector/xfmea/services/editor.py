@@ -1,4 +1,4 @@
-"""Shared write and validation rules for the Windows and offline stores."""
+"""Write and validation rules for Windows RSDB."""
 from xfmea_write import _check_project, _one
 from ..backends.base import Store
 from ..exceptions import (AmbiguousMatchError, ConflictError, DependencyError,
@@ -14,7 +14,7 @@ def _short(text):
 
 
 class KeyedEditor(ProjectView):
-    """Key operations shared by the offline editor and the Windows session."""
+    """Key operations for RSDB sessions."""
 
     _store: Store
 

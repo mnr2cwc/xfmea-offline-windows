@@ -4,8 +4,6 @@ from html import escape
 import os
 from pathlib import Path
 import re
-import sys
-from xfmea.backends import use_rsdb
 
 import streamlit as st
 import xfmea
@@ -13,7 +11,6 @@ from connector_checks import Source, checklist, load_snapshot, run_checks
 from ui_style import TYPES, icon, stats, status_table, stylesheet, tile
 
 SAMPLE = Path(__file__).resolve().parents[1] / "RSDatabase1-Phase3.rsr23"
-WINDOWS = use_rsdb()
 PARENT = {"item": "item", "function": "item", "failure": "function",
           "effect": "failure", "cause": "effect"}
 state = st.session_state
@@ -54,16 +51,15 @@ def connection_form():
     st.caption("Choose a closed Standard FMEA test file on this computer.")
     path = st.text_input("Database path", str(current.path), key="source_path")
     path = Path(path.strip().strip('"')).expanduser()
-    if WINDOWS:
-        st.caption("ReliaSoft 2023 installation")
-        st.code(os.environ.get("XFMEA_API_DIR") or "Automatic · Windows Program Files", language=None)
-        st.caption("For a custom folder, set XFMEA_API_DIR before starting Streamlit.")
-        if st.button("List accessible projects", icon=":material/list:"):
-            try:
-                state.discovery = (str(path), xfmea.list_projects(path))
-            except Exception as exc:
-                state.discovery = None
-                st.error(str(exc))
+    st.caption("ReliaSoft 2023 installation")
+    st.code(os.environ.get("XFMEA_API_DIR") or "Automatic · Windows Program Files", language=None)
+    st.caption("For a custom folder, set XFMEA_API_DIR before starting Streamlit.")
+    if st.button("List accessible projects", icon=":material/list:"):
+        try:
+            state.discovery = (str(path), xfmea.list_projects(path))
+        except Exception as exc:
+            state.discovery = None
+            st.error(str(exc))
     results = state.get("discovery")
     if results and results[0] == str(path) and results[1]:
         options = {p["id"]: p for p in results[1]}
@@ -75,14 +71,10 @@ def connection_form():
         if results and results[0] == str(path):
             st.warning("No accessible projects found.")
         project_id = st.number_input("Project ID", min_value=1, value=current.project_id, step=1)
-    user = 1
-    if not WINDOWS:
-        user = st.number_input("Offline test user ID", min_value=1, value=current.user_id, step=1,
-                               help="Used only for edits on temporary copies. The sample uses ID 1.")
     if st.button("Load project", icon=":material/folder_open:", type="primary", width="stretch"):
         try:
             with st.spinner("Reading project…"):
-                set_source(Source(path.resolve(strict=True), project_id, user))
+                set_source(Source(path.resolve(strict=True), project_id))
         except Exception as exc:
             st.error(str(exc))
         else:
@@ -197,15 +189,7 @@ def render_checks():
         area = st.empty()
         if run:
             state.report = None
-            try:
-                state.report = run_checks(state.snapshot, lambda checks: area.html(status_table(checks)))
-            finally:
-                # Streamlit creates a new script thread per interaction. Release the
-                # offline writer's attachment before that thread exits.
-                if not WINDOWS and "jpype" in sys.modules:
-                    import jpype
-                    if jpype.isJVMStarted():
-                        jpype.java.lang.Thread.detach()
+            state.report = run_checks(state.snapshot, lambda checks: area.html(status_table(checks)))
         area.html(status_table(state.report or checklist(source)))
         if state.report:
             errors = [r for r in state.report if r.state == "Failed"]
@@ -227,7 +211,7 @@ def main():
     with st.container(key="top", horizontal=True, vertical_alignment="center"):
         st.html(f'<div class="brand"><span class="mark">{icon("logo", 23)}</span>'
                 'XFMEA Connector <span class="year">2023</span></div>')
-        mode = "Windows RSDB" if WINDOWS else "Offline mode"
+        mode = "Windows RSDB"
         st.html(f'<div class="mode"><span class="dot"></span>{mode}<span class="sep"></span>'
                 f'<span class="mode source-lock">{icon("lock", 15)}Read-only source</span></div>',
                 width="content")

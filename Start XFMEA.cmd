@@ -10,7 +10,7 @@ if errorlevel 1 (
 if errorlevel 1 (
     echo.
     echo Setup or startup failed. Check the message above and see README.md.
-    echo This offline package needs 64-bit Python 3.12.
+    echo This offline package needs 64-bit Python 3.12 and ReliaSoft 2023.
     pause
     exit /b 1
 )

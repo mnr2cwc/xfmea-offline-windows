@@ -1,6 +1,5 @@
 """Create a fictional cooling-fan FMEA, then edit it in a separate batch."""
 import argparse
-from xfmea.backends import use_rsdb
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -9,7 +8,7 @@ from xfmea_project import edit_project_copy, read_project
 
 
 def create_example(source, output):
-    with edit_project_copy(source, output, project_id=1, user_id=None if use_rsdb() else 1) as project:
+    with edit_project_copy(source, output, project_id=1) as project:
         item = project.add("item", name="Cooling fan", part_number="FAN-001",
                            description="Fan for the electronics enclosure")
         function = project.add("function", item, description="Circulate cooling air",
@@ -24,7 +23,7 @@ def create_example(source, output):
 
 
 def edit_example(source, output, ids):
-    with edit_project_copy(source, output, project_id=1, user_id=None if use_rsdb() else 1) as project:
+    with edit_project_copy(source, output, project_id=1) as project:
         project.update("item", ids["item"], expected={"part_number": "FAN-001"},
                        name="Enclosure cooling fan", part_number="FAN-002", version="B")
         project.update("function", ids["function"],

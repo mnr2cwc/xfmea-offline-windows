@@ -1,23 +1,7 @@
-"""Backend selection and copy lifecycle for the dictionary and typed interfaces."""
-from contextlib import closing, contextmanager, suppress
-from copy import deepcopy
-import os
-import sys
+"""Windows RSDB entry points for the dictionary and typed interfaces."""
+from contextlib import contextmanager
 
-from xfmea_jet import open_jet
-from xfmea_standard import snapshot
-from xfmea_write import _one, _stage_copy
-from ..services.editor import Editor
 from ..services.schema import _positive
-from .offline import _JetStore, _project, verify_fields
-
-
-def use_rsdb() -> bool:
-    """Choose the copy backend independently of the host JVM platform."""
-    backend = os.environ.get("XFMEA_BACKEND", "offline")
-    if backend not in ("offline", "rsdb"):
-        raise ValueError("XFMEA_BACKEND must be offline or rsdb")
-    return backend == "rsdb" and sys.platform == "win32"
 
 
 def open_project(path, project_id, *, output=None, in_place=False):
@@ -28,11 +12,8 @@ def open_project(path, project_id, *, output=None, in_place=False):
 
 def read_project(path, project_id):
     """Return records indexed by type and ID, with explicit parent_id links."""
-    if use_rsdb():
-        with open_project(path, project_id) as project:
-            return project.records()
-    with snapshot(path) as conn:
-        return _project(conn, project_id)
+    with open_project(path, project_id) as project:
+        return project.records()
 
 
 def list_projects(path):
@@ -50,31 +31,7 @@ def edit_project_copy(source, output, *, project_id, user_id=None):
     """Publish a new file only when all requested changes pass independent read-back."""
     if output is None:
         raise ValueError("Supply a new output path")
-    if use_rsdb():
-        with open_project(source, project_id, output=output) as project:
-            if user_id is not None and _positive(user_id) != project.user_id:
-                raise ValueError("user_id does not match the authenticated user")
-            yield project
-        return
-    if user_id is None:
-        raise ValueError("The offline writer requires user_id")
-    with suppress(_NoChanges), _stage_copy(source, output) as staged:
-        before = read_project(staged, project_id)
-        with closing(open_jet(staged, readonly=False)) as db:
-            store = _JetStore(db)
-            verify_fields(db, before)
-            editor = Editor(store, project_id, user_id, deepcopy(before))
-            yield editor
-            if editor._failed:
-                raise ValueError("Incomplete batch")
-            if before == editor._records:
-                raise _NoChanges
-        with closing(open_jet(staged, readonly=True)) as db:
-            verify_fields(db, editor._records)
-            editor._store = db
-            editor._check_links()
-            for table, value in editor._counters.items():
-                if _one(db, "rsNextID", "TableNm", table).get("ID") != value:
-                    raise RuntimeError(f"Counter verification failed for {table}")
-        if read_project(staged, project_id) != editor._records:
-            raise RuntimeError("Independent project read-back differs from requested changes")
+    with open_project(source, project_id, output=output) as project:
+        if user_id is not None and _positive(user_id) != project.user_id:
+            raise ValueError("user_id does not match the authenticated user")
+        yield project

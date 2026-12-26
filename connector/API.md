@@ -1,5 +1,3 @@
-> **Offline Windows edition** — See the [repository setup guide](../README.md) first. This reference includes optional live RSDB examples. In this edition, `read_project` and `edit_project_copy` default to offline mode even on Windows. Supply `user_id=1` for edits to the supplied samples.
-
 # Python application guide
 
 Use Python 3.11 or newer. The Windows path needs ReliaSoft 2023 and permission to run the included 32-bit PowerShell worker. Use **closed, standalone Standard FMEA test copies** with ungrouped effects before causes. Live Windows acceptance for these operations is still pending. See the [setup and verification guide](README.md) for Windows checks.
@@ -20,10 +18,8 @@ To distribute locally, build once from the same directory, then install the whee
 
 ```powershell
 python -m pip wheel --no-deps --wheel-dir .\connector\dist .\connector
-python -m pip install .\connector\dist\xfmea_connector-0.3.2+offline.1-py3-none-any.whl
+python -m pip install .\connector\dist\xfmea_connector-0.3.3-py3-none-any.whl
 ```
-
-On Linux, sample reads and staged copy tests require `python -m pip install "./connector[offline]"` and the verified Jackcess libraries. Run `python -m xfmea_jet` once to fetch the pinned JARs. The supplied sample uses test user 1 for offline edits. Windows uses the authenticated account.
 
 ## Use typed records
 
@@ -56,7 +52,7 @@ Paths accept strings and `Path` objects. Project and record IDs are positive int
 | `open_project(path, project_id)` | Windows context yielding a read-only `Session` over a temporary snapshot. |
 | `open_project(path, project_id, output=new_path)` | Windows writable `Session`. Clean exit commits pending changes and publishes the private copy if saved. An exception escaping the block discards the entire copy, including earlier commits. |
 | `open_project(path, project_id, in_place=True)` | Windows writable `Session`. Each explicit `commit()` saves to the selected file. Exit discards pending changes. Earlier commits persist. |
-| `edit_project_copy(source, output, project_id=…, user_id=None)` | Context yielding a writable `Project` with automatic verification and publication on success. On Linux supply an explicit sample user ID. |
+| `edit_project_copy(source, output, project_id=…, user_id=None)` | Context yielding a writable `Project` with automatic verification and publication on success. |
 
 Use only one of `output` or `in_place=True`. Copy mode requires an unused filename on a filesystem supporting hard links. No committed changes means no output. A writable Windows connection may separately update login metadata.
 
@@ -127,4 +123,4 @@ At the start of each Windows write transaction, the connector compares the cache
 
 Existing imports from `xfmea_project` continue to return dictionaries and IDs. Keep using that module for existing scripts. In the typed API, `project.items.get(4).name` corresponds to `project.get("item", 4)["name"]` in the original interface.
 
-The [session factories](xfmea/session.py), [project](xfmea/project.py) and [models](xfmea/models.py) share [query](xfmea/services/view.py), [editing](xfmea/services/editor.py) and [hierarchy](xfmea/services/hierarchy.py) code with the original interface. The [store contract](xfmea/backends/base.py) connects these services to [Windows SQL](xfmea/backends/rsdb.py) or [offline Jet](xfmea/backends/offline.py). The Windows process bridge and worker remain together in [xfmea_rsdb](xfmea_rsdb). Application-specific MBSE mapping and synchronization belong in the calling application.
+The [session factories](xfmea/session.py), [project](xfmea/project.py) and [models](xfmea/models.py) share [query](xfmea/services/view.py), [editing](xfmea/services/editor.py) and [hierarchy](xfmea/services/hierarchy.py) code with the original interface. The [store contract](xfmea/backends/base.py) connects these services to [Windows SQL](xfmea/backends/rsdb.py). The Windows process bridge and worker remain together in [xfmea_rsdb](xfmea_rsdb). Application-specific MBSE mapping and synchronization belong in the calling application.

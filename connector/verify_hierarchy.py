@@ -1,10 +1,9 @@
 """Exercise the Phase 1 hierarchy on a new copy of the closed Standard FMEA sample."""
 import argparse
 from pathlib import Path
-from xfmea.backends import use_rsdb
 from uuid import uuid4
 
-from xfmea_project import ProjectView, edit_project_copy, open_project, read_project
+from xfmea_project import ProjectView, open_project, read_project
 
 
 def build(project):
@@ -33,20 +32,15 @@ def check(project, ids):
 
 
 def verify(source, output):
-    if use_rsdb():
-        with open_project(source, 1, output=output) as project:
-            before = project.records()
-            check(project, build(project))
-            project.rollback()
-            if project.refresh() != before:
-                raise RuntimeError("Rollback left changes")
-            ids = build(project)
-            check(project, ids)
-            project.commit()
-    else:
-        with edit_project_copy(source, output, project_id=1, user_id=1) as project:
-            ids = build(project)
-            check(project, ids)
+    with open_project(source, 1, output=output) as project:
+        before = project.records()
+        check(project, build(project))
+        project.rollback()
+        if project.refresh() != before:
+            raise RuntimeError("Rollback left changes")
+        ids = build(project)
+        check(project, ids)
+        project.commit()
     check(ProjectView(read_project(output, 1)), ids)
     return ids
 

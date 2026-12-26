@@ -1,6 +1,5 @@
 """Save one visible effect edit in a new repo file, then reopen and check it."""
 from pathlib import Path
-from xfmea.backends import use_rsdb
 from uuid import uuid4
 
 from xfmea_project import edit_project_copy, read_project
@@ -9,17 +8,14 @@ DESCRIPTION = "Effect 1 - MBSE connector verification"
 
 
 def save_copy(source, output):
-    windows = use_rsdb()
-    # RSDB attributes the edit to the connected user. The offline sample uses ID 1.
-    with edit_project_copy(source, output, project_id=1, user_id=None if windows else 1) as project:
+    with edit_project_copy(source, output, project_id=1) as project:
         before = project.get("effect", 1)
         cause = project.get("cause", 1)
         if cause["parent_id"] != 1 or before["parent_id"] != 1:
             raise ValueError("Unexpected demo hierarchy")
         project.update("effect", 1, expected={"description": "Effect 1", "short_description": "Effect 1"},
                        description=DESCRIPTION)
-        if windows:
-            project.commit()
+        project.commit()
         expected = dict(before, description=DESCRIPTION, short_description=DESCRIPTION)
         if project.get("effect", 1) != expected:
             raise RuntimeError("Unexpected effect in the open project")
@@ -32,7 +28,7 @@ def save_copy(source, output):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    suffix = "RSDB" if use_rsdb() else "Verification"
+    suffix = "RSDB"
     target = root / f"RSDatabase1-{suffix}.rsr23"
     if target.exists():
         target = root / f"RSDatabase1-{suffix}-{uuid4().hex[:8]}.rsr23"

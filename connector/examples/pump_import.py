@@ -1,7 +1,6 @@
 """Import a fictional pump into a new copy of the supplied closed sample."""
 from argparse import ArgumentParser
 from pathlib import Path
-from xfmea.backends import use_rsdb
 
 import xfmea
 
@@ -21,9 +20,7 @@ def main() -> None:
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    # Offline edits of the supplied sample are attributed to its test user.
-    user_id = None if use_rsdb() else 1
-    with xfmea.edit_project_copy(args.source, args.output, project_id=1, user_id=user_id) as project:
+    with xfmea.edit_project_copy(args.source, args.output, project_id=1) as project:
         pump = import_pump(project)
         print(pump.name, pump.id, pump.action)
 

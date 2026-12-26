@@ -1,7 +1,6 @@
 """Verify configurable keys on a closed copy of the original Standard FMEA sample."""
 import argparse
 from pathlib import Path
-from xfmea.backends import use_rsdb
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
@@ -28,7 +27,7 @@ def import_pump(p, number="P-100", name="Coolant Pump"):
 
 
 def verify(source, output):
-    options = dict(project_id=1, user_id=None if use_rsdb() else 1)
+    options = dict(project_id=1)
     with TemporaryDirectory() as folder:
         initial = Path(folder) / "initial.rsr23"
         with edit_project_copy(source, initial, **options) as p:

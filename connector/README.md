@@ -1,12 +1,8 @@
-> **Offline Windows edition** — See the [repository setup guide](../README.md) first. This reference includes optional live RSDB examples. In this edition, `read_project` and `edit_project_copy` default to offline mode even on Windows. Supply `user_id=1` for edits to the supplied samples.
-
 # XFMEA 2023 from 64-bit Python on Windows
 
 Open one project for a batch of reads, edits and inserts. The connector starts one 32-bit Windows PowerShell process and keeps one ReliaSoft `RSConnection` open until the Python `with` block ends. It uses the installed 2023 database component and your existing login. There is no need for a second Python installation, Java, VB.NET, an Access driver in 64-bit Python or additional Python packages.
 
 Use **closed, offline Standard FMEA test files**. This is an experimental integration with the installed database component. Keep production and shared repositories out of this workflow. The separate copy workflow needs a local drive that supports hard links, such as NTFS.
-
-See the [XFMEA development plan](XFMEA_ROADMAP.md) for hierarchy support and planned MBSE synchronization.
 
 ## Integrate with a Python application
 
@@ -61,7 +57,7 @@ with open_project(source, 1, output=source.with_name("vehicle.rsr23")) as p:
 
 - Navigation and search return detached records with `kind` and `id`. A root has no parent (`None`). Ancestors start with the immediate parent. Descendants follow depth-first order, with child items before functions. Both methods exclude the starting record.
 - `search()` combines filters. Text matches case-insensitive substrings unless you pass `exact=True`. Omit the type to search across all five types. Try `p.search(description="flow")`, `p.search(rating=7)` for any initial or revised rating, or `p.search("cause", occurrence=3, detection=4)` for specific fields. `find_one()` raises `LookupError` for zero or multiple matches.
-- Queries include pending edits. To use the same queries on a detached snapshot, import `ProjectView` and `read_project` from `xfmea_project` and call `ProjectView(read_project(source, 1))`. Project discovery requires Windows because the offline reader cannot check RSDB permissions.
+- Queries include pending edits. To use the same queries on a detached snapshot, import `ProjectView` and `read_project` from `xfmea_project` and call `ProjectView(read_project(source, 1))`.
 
 ## Match records by configurable keys
 
@@ -184,8 +180,6 @@ In-place mode requires an explicit commit. Leaving the block discards pending ed
 
 ## Verify the effect in XFMEA
 
-Open **RSDatabase1-Verification.rsr23** in the repo root. Under **Project 1 → System 1 → Function 1 → Failure 1**, check for **Effect 1 - MBSE connector verification** with **Cause 1** beneath it. The Linux offline writer created this copy. It tests how XFMEA displays the saved change.
-
 To verify the persistent Windows connector itself, close the sample in XFMEA and run this from the repo root with 64-bit Python 3.12.
 
 ```powershell
@@ -254,7 +248,7 @@ for effect_id, effect in records["effect"].items():
 print(records["item"][1]["name"])  # System 1
 ```
 
-Each record type has its own dictionary keyed by integer ID. The original sample has one effect with ID 1, description `Effect 1` and severity `None`. Use `parent_id` to follow an effect back to its failure. Use the IDs from your file when adapting this example. The second sample, `RSDatabase1-Python.rsr23`, already includes the edited effect, a second effect and a fan hierarchy.
+Each record type has its own dictionary keyed by integer ID. The original sample has one effect with ID 1, description `Effect 1` and severity `None`. Use `parent_id` to follow an effect back to its failure. Use the IDs from your file when adapting this example.
 
 ### Edit an effect and add a cause
 
@@ -291,10 +285,6 @@ with edit_project_copy(output, folder / "pump.rsr23", project_id=1) as project:
 
 ## Scope and verification
 
-The Windows worker checks project access, read and edit permissions, and the read-only flag. The editor supports ungrouped effects before causes, unlinked analyses and the sample's Standard FMEA profile. It rejects some locks and history records. Direct writes do not implement every XFMEA permission, lock, audit, history or risk recalculation rule. Enterprise repositories are outside this connector. See the [field table and technical notes](XFMEA_NOTES.md).
+The Windows worker checks project access, read and edit permissions, and the read-only flag. The editor supports ungrouped effects before causes, unlinked analyses and the sample's Standard FMEA profile. It rejects some locks and history records. Direct writes do not implement every XFMEA permission, lock, audit, history or risk recalculation rule. Enterprise repositories are outside this connector.
 
-The earlier 32-bit Windows test confirmed a direct read, an in-transaction edit and rollback. The persistent process, committed output and new inserts still require Windows validation. Run `python -m unittest discover -s connector -v` from the repo root for local checks. Tests that require the optional offline libraries may skip.
-
-## Optional offline tools
-
-On Linux, `read_project` and `edit_project_copy` use the earlier offline reader and writer. They require the optional `offline` dependencies, Java libraries and an explicit `user_id` for edit attribution. The offline writer does not authenticate a ReliaSoft session. The persistent `open_project` interface requires Windows.
+The earlier 32-bit Windows test confirmed a direct read, an in-transaction edit and rollback. The persistent process, committed output and new inserts still require Windows validation. Run `python -m unittest discover -s connector -v` from the repo root for local checks.

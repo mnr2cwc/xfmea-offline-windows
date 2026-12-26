@@ -1,6 +1,5 @@
 from importlib.util import find_spec
 from pathlib import Path
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -59,17 +58,23 @@ class WindowsChecks(FileSessionCase):
         self.assertIn("No edit access", checks[1].detail)
 
 
-@unittest.skipUnless(find_spec("streamlit") and find_spec("access_parser"),
-                     "Requires optional Streamlit and offline sample reader")
-class StreamlitTests(unittest.TestCase):
+@unittest.skipUnless(find_spec("streamlit"),
+                     "Requires Streamlit")
+class StreamlitTests(FileSessionCase):
     def test_select_search_and_switch(self):
-        self.enterContext(patch("xfmea.backends.sys", SimpleNamespace(platform="offline")))
+        # Keep the real UI and SQL/session code, substituting the test database.
+        with xfmea.open_project(self.path, 1, in_place=True) as project:
+            project.items.add(name="Coolant Pump", part_number="P-100")
+            project.commit()
+        read = xfmea.read_project
+        self.enterContext(patch.object(xfmea, "read_project",
+                                       side_effect=lambda path, pid: read(self.path, pid)))
         from streamlit.testing.v1 import AppTest
         root = Path(__file__).resolve().parent
         app = AppTest.from_file(str(root / "streamlit_app.py"), default_timeout=30).run()
         self.assertFalse(app.exception)
-        app.button(key="record_cause_2_leaf").click().run()
-        self.assertEqual(app.session_state["selected"], ("cause", 2))
+        app.button(key="record_cause_1_leaf").click().run()
+        self.assertEqual(app.session_state["selected"], ("cause", 1))
         app.text_input(key="query").input("P-100").run()
         self.assertEqual([b.label for b in app.button if (b.key or "").startswith("record_")],
                          ["Coolant Pump"])

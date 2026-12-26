@@ -3,7 +3,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
-from xfmea.backends import use_rsdb
 from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
@@ -15,11 +14,6 @@ import xfmea
 class Source:
     path: Path
     project_id: int
-    user_id: int = 1
-
-    @property
-    def windows(self) -> bool:
-        return use_rsdb()
 
 
 @dataclass(frozen=True)
@@ -59,9 +53,7 @@ def load_snapshot(source: Source) -> Snapshot:
 def checklist(source: Source) -> list[Check]:
     return [
         Check("Read project", "Compare a new read with the displayed snapshot."),
-        Check("Transaction rollback" if source.windows else "Discard interrupted copy",
-              "Undo a trial insert and verify the original records." if source.windows else
-              "Interrupt an offline edit and check that no file was published."),
+        Check("Transaction rollback", "Undo a trial insert and verify the original records."),
         Check("Create and edit records", "Build a five-record FMEA and verify an update."),
         Check("Repeat import", "Check key matching, stable IDs and skipped writes."),
         Check("Save and reopen", "Compare all saved records and their parent links."),
@@ -69,26 +61,13 @@ def checklist(source: Source) -> list[Check]:
     ]
 
 
-class _Discard(Exception):
-    pass
-
-
 def _discard_trial(source: Source, work: Path, records: dict) -> None:
-    if source.windows:
-        with xfmea.open_project(source.path, source.project_id, output=work) as session:
-            session.items.add(name="Rollback trial")
-            require(session.pending, "The trial insert did not start a transaction.")
-            session.rollback()
-            session.refresh()
-            require(not session.pending and session.records() == records, "Rollback left changes.")
-    else:
-        try:
-            with xfmea.edit_project_copy(source.path, work, project_id=source.project_id,
-                                         user_id=source.user_id) as project:
-                project.items.add(name="Discard trial")
-                raise _Discard
-        except _Discard:
-            pass
+    with xfmea.open_project(source.path, source.project_id, output=work) as session:
+        session.items.add(name="Rollback trial")
+        require(session.pending, "The trial insert did not start a transaction.")
+        session.rollback()
+        session.refresh()
+        require(not session.pending and session.records() == records, "Rollback left changes.")
     require(not work.exists(), "An aborted trial published an output file.")
 
 
@@ -132,18 +111,11 @@ def run_checks(snapshot: Snapshot, progress: Callable[[list[Check]], None] | Non
         with TemporaryDirectory(prefix="xfmea-check-") as directory:
             folder = Path(directory)
             _discard_trial(source, folder / "trial.rsr23", expected)
-            passed("Rolled back the insert and verified the session." if source.windows else
-                   "Discarded the trial edit. Windows rollback was not tested.")
+            passed("Rolled back the insert and verified the session.")
             output = folder / "verified.rsr23"
             key = "CHECK-" + uuid4().hex
 
-            def edit(path, destination):
-                if source.windows:
-                    return xfmea.open_project(path, source.project_id, output=destination)
-                return xfmea.edit_project_copy(path, destination, project_id=source.project_id,
-                                               user_id=source.user_id)
-
-            with edit(source.path, output) as project:
+            with xfmea.open_project(source.path, source.project_id, output=output) as project:
                 require(project.records() == expected, "Working copy differs from the snapshot.")
                 chain = _import(project, key)
                 require(all(r.action == "created" for r in chain), "Expected five new records.")
@@ -156,18 +128,16 @@ def run_checks(snapshot: Snapshot, progress: Callable[[list[Check]], None] | Non
                         "Expected exactly the five new records.")
                 require(all(before_repeat[kind].get(pk) == row for kind, rows in expected.items()
                             for pk, row in rows.items()), "Import changed an existing record.")
-                if isinstance(project, xfmea.Session):
-                    project.commit()
+                project.commit()
             passed("Created five linked records and preserved all original records.")
             repeat = folder / "repeat.rsr23"
-            with edit(output, repeat) as project:
+            with xfmea.open_project(output, source.project_id, output=repeat) as project:
                 require(project.records() == before_repeat, "Saved fields changed on reopen.")
                 repeated = _import(project, key)
                 require(all(a.id == b.id and b.action == "skipped"
                             for a, b in zip(chain, repeated, strict=True))
                         and project.records() == before_repeat, "Repeat import changed records.")
-                if isinstance(project, xfmea.Session):
-                    require(not project.pending, "Repeat import started a write transaction.")
+                require(not project.pending, "Repeat import started a write transaction.")
             require(not repeat.exists(), "Repeat import published an unexpected copy.")
             passed("Reopened the copy and verified all five writes were skipped.")
             saved = xfmea.read_project(output, source.project_id)
