@@ -79,7 +79,10 @@ class StreamlitTests(FileSessionCase):
         self.assertEqual([b.label for b in app.button if (b.key or "").startswith("record_")],
                          ["Coolant Pump"])
         next(b for b in app.button if b.label == "Open database").click().run()
-        app.text_input(key="source_path").input(str(root.parent / "RSDatabase1.rsr23")).run()
+        # Older AppTest versions rerun the entire script for a dialog submission.
+        # Keep the dialog open while submitting the new path and Load action together.
+        next(b for b in app.button if b.label == "Open database").click()
+        app.text_input(key="source_path").input(str(root.parent / "RSDatabase1.rsr23"))
         next(b for b in app.button if b.label == "Load project").click().run()
         self.assertFalse(app.exception)
         self.assertEqual(app.session_state["snapshot"].source.path.name, "RSDatabase1.rsr23")
