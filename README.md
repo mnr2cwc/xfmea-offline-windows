@@ -20,6 +20,12 @@ python -B .\connector\xfmea_tester.py .\RSDatabase1.rsr23 --list-projects
 
 The core Python connector uses the standard library. See the [API guide](connector/API.md) and [Windows verification steps](connector/README.md). Live Windows validation of the full workflow remains pending.
 
+## Developer reference
+
+- [Architecture guide](docs/architecture.md) traces a Python edit through validation, the Windows worker and file publication.
+- [Decision log](docs/decisions.md) records design choices, tradeoffs and the evidence behind them.
+- [Knowledge graph](docs/knowledge_graph.json) connects record types, database columns, code and tests. Run `python tools/knowledge_graph.py --show Cause` to explore one topic or `python tools/knowledge_graph.py --check` to check the saved graph against the source.
+
 ## Optional Streamlit interface
 
 The launchers use `.venv-rsdb` if present and never install packages automatically. To set up the interface on an internet-connected Windows machine, run these commands from the repository root.

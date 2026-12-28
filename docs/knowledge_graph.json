@@ -1,0 +1,1255 @@
+{
+  "format_version": 1,
+  "scope": "XFMEA 2023 Windows connector, Standard FMEA",
+  "guide": "docs/architecture.md",
+  "decisions": "docs/decisions.md",
+  "generator": "tools/knowledge_graph.py",
+  "nodes": [
+    {
+      "id": "rsProject",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "ProjectID",
+        "Nm",
+        "IsDeleted",
+        "FMEAStructureTypeID",
+        "Profile",
+        "PropertiesLockedUserID",
+        "ManualLockedUserID",
+        "CheckOutUserID"
+      ]
+    },
+    {
+      "id": "fmHierarchy",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "ProjectID",
+        "HID",
+        "ParentID",
+        "Lvl",
+        "Nm",
+        "Dsc",
+        "Nr",
+        "Ver",
+        "Supplier",
+        "Indx",
+        "Comments",
+        "UT1",
+        "UT2",
+        "UT3",
+        "UT4",
+        "UT5",
+        "TLHID",
+        "FracasHID",
+        "RBIEID",
+        "RBICID",
+        "AutoLockedUserID"
+      ]
+    },
+    {
+      "id": "fmHierarchyAnalysis",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "ProjectID",
+        "HID",
+        "AnalysisID",
+        "IsLinked"
+      ]
+    },
+    {
+      "id": "fmAnalysis",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "ProjectID",
+        "AnalysisID",
+        "SourceHID",
+        "AnalysisType",
+        "Nm",
+        "AutoLockedUserID"
+      ]
+    },
+    {
+      "id": "fmFunction",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "AnalysisID",
+        "FunctionID",
+        "Dsc",
+        "Req",
+        "Indx",
+        "ShortDsc",
+        "Comments",
+        "UT1",
+        "UT2",
+        "UT3",
+        "UT4",
+        "UT5"
+      ]
+    },
+    {
+      "id": "fmFailure",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "AnalysisID",
+        "FunctionID",
+        "FailureID",
+        "Dsc",
+        "Mechanism",
+        "Indx",
+        "ShortDsc",
+        "Comments",
+        "UT1",
+        "UT2",
+        "UT3",
+        "UT4",
+        "UT5",
+        "FracasFailureID"
+      ]
+    },
+    {
+      "id": "fmEffect",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "AnalysisID",
+        "FailureID",
+        "EffectID",
+        "CauseID",
+        "Indx",
+        "IsGrouped",
+        "Dsc",
+        "ShortDsc",
+        "LocalDsc",
+        "NextDsc",
+        "EffectsOfFailure",
+        "SevInit",
+        "SevRev",
+        "SevMSRInit",
+        "SevMSRRev",
+        "Comments",
+        "UT1",
+        "UT2",
+        "UT3",
+        "UT4",
+        "UT5"
+      ]
+    },
+    {
+      "id": "fmEffectGrouped",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "EffectID"
+      ]
+    },
+    {
+      "id": "fmCause",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "AnalysisID",
+        "FailureID",
+        "CauseID",
+        "EffectID",
+        "Indx",
+        "Dsc",
+        "ShortDsc",
+        "Comments",
+        "OccInit",
+        "DetInit",
+        "OccRev",
+        "DetRev",
+        "UT1",
+        "UT2",
+        "UT3",
+        "UT4",
+        "UT5",
+        "FracasCauseID",
+        "MirrorGroupID"
+      ]
+    },
+    {
+      "id": "rsUser",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "UserID"
+      ]
+    },
+    {
+      "id": "fmScale",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "ProjectID",
+        "TypeID",
+        "Val"
+      ]
+    },
+    {
+      "id": "rsNextID",
+      "type": "table",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "read_columns": [
+        "TableNm",
+        "ID"
+      ]
+    },
+    {
+      "id": "Project",
+      "type": "domain",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "primary_key": "ProjectID"
+    },
+    {
+      "id": "Analysis",
+      "type": "domain",
+      "source": "connector/xfmea/services/schema.py",
+      "primary_key": "AnalysisID",
+      "filter": {
+        "AnalysisType": 2
+      }
+    },
+    {
+      "id": "Item",
+      "type": "record",
+      "source": "connector/xfmea/services/schema.py",
+      "kind": "item",
+      "table": "fmHierarchy",
+      "primary_key": "HID",
+      "editable_columns": {
+        "name": "Nm",
+        "part_number": "Nr",
+        "version": "Ver",
+        "supplier": "Supplier",
+        "description": "Dsc",
+        "comments": "Comments",
+        "ut1": "UT1",
+        "ut2": "UT2",
+        "ut3": "UT3",
+        "ut4": "UT4",
+        "ut5": "UT5"
+      },
+      "direct_structural_columns": {
+        "id": "HID",
+        "position": "Indx",
+        "parent_id": "ParentID",
+        "level": "Lvl"
+      },
+      "insert_defaults": {
+        "ReliabilityTypeID": 2,
+        "RamoID": 0,
+        "TargetReliability": 0.99,
+        "TargetAvailability": 0.99,
+        "FracasHID": 0,
+        "TypeID": 0,
+        "RBIEID": 0,
+        "RBICID": 0,
+        "QPS": 1,
+        "QPNHLA": 1,
+        "CurrentAge": 0,
+        "CurrentAgeUnitID": 2,
+        "DutyCycle": 1,
+        "MaintenanceGroupID": 0,
+        "AutoLockedUserID": 0,
+        "OperTime": 100,
+        "OperTimeUnitID": 2,
+        "SimNr": 1000,
+        "SimUseSeed": true,
+        "SimSeedNr": 1,
+        "SimThreadsNr": 2,
+        "SecurityModeID": 1,
+        "CategoryID": 0,
+        "Qty": 1,
+        "SimExcludeCM": false,
+        "SimExcludeInsp": false,
+        "SimExcludePM": false,
+        "SimExcludeOC": false
+      },
+      "rating_scale_types": {},
+      "text_limit_overrides": {
+        "name": 100,
+        "part_number": 75,
+        "version": 50,
+        "supplier": 100
+      }
+    },
+    {
+      "id": "Function",
+      "type": "record",
+      "source": "connector/xfmea/services/schema.py",
+      "kind": "function",
+      "table": "fmFunction",
+      "primary_key": "FunctionID",
+      "editable_columns": {
+        "requirement": "Req",
+        "description": "Dsc",
+        "comments": "Comments",
+        "short_description": "ShortDsc",
+        "ut1": "UT1",
+        "ut2": "UT2",
+        "ut3": "UT3",
+        "ut4": "UT4",
+        "ut5": "UT5"
+      },
+      "direct_structural_columns": {
+        "id": "FunctionID",
+        "position": "Indx",
+        "analysis_id": "AnalysisID"
+      },
+      "insert_defaults": {
+        "ReliabilityTypeID": 2,
+        "RamoID": 0,
+        "TargetReliability": 0.99,
+        "TargetAvailability": 0.99
+      },
+      "rating_scale_types": {},
+      "text_limit_overrides": {
+        "short_description": 50
+      }
+    },
+    {
+      "id": "Failure",
+      "type": "record",
+      "source": "connector/xfmea/services/schema.py",
+      "kind": "failure",
+      "table": "fmFailure",
+      "primary_key": "FailureID",
+      "editable_columns": {
+        "mechanism": "Mechanism",
+        "description": "Dsc",
+        "comments": "Comments",
+        "short_description": "ShortDsc",
+        "ut1": "UT1",
+        "ut2": "UT2",
+        "ut3": "UT3",
+        "ut4": "UT4",
+        "ut5": "UT5"
+      },
+      "direct_structural_columns": {
+        "id": "FailureID",
+        "position": "Indx",
+        "parent_id": "FunctionID",
+        "analysis_id": "AnalysisID"
+      },
+      "insert_defaults": {
+        "ReliabilityTypeID": 2,
+        "RamoID": 0,
+        "TargetReliability": 0.99,
+        "TargetAvailability": 0.99,
+        "FracasFailureID": 0,
+        "PLModelID": 0,
+        "Undetectable": false,
+        "LastDefinedRamoID": 0
+      },
+      "rating_scale_types": {},
+      "text_limit_overrides": {
+        "mechanism": 255,
+        "short_description": 50
+      }
+    },
+    {
+      "id": "Effect",
+      "type": "record",
+      "source": "connector/xfmea/services/schema.py",
+      "kind": "effect",
+      "table": "fmEffect",
+      "primary_key": "EffectID",
+      "editable_columns": {
+        "severity": "SevInit",
+        "revised_severity": "SevRev",
+        "local_description": "LocalDsc",
+        "next_description": "NextDsc",
+        "description": "Dsc",
+        "comments": "Comments",
+        "short_description": "ShortDsc",
+        "ut1": "UT1",
+        "ut2": "UT2",
+        "ut3": "UT3",
+        "ut4": "UT4",
+        "ut5": "UT5"
+      },
+      "direct_structural_columns": {
+        "id": "EffectID",
+        "position": "Indx",
+        "parent_id": "FailureID",
+        "analysis_id": "AnalysisID"
+      },
+      "insert_defaults": {
+        "IsGrouped": false
+      },
+      "rating_scale_types": {
+        "severity": 1,
+        "revised_severity": 1
+      },
+      "text_limit_overrides": {
+        "short_description": 50
+      }
+    },
+    {
+      "id": "Cause",
+      "type": "record",
+      "source": "connector/xfmea/services/schema.py",
+      "kind": "cause",
+      "table": "fmCause",
+      "primary_key": "CauseID",
+      "editable_columns": {
+        "occurrence": "OccInit",
+        "detection": "DetInit",
+        "revised_occurrence": "OccRev",
+        "revised_detection": "DetRev",
+        "description": "Dsc",
+        "comments": "Comments",
+        "short_description": "ShortDsc",
+        "ut1": "UT1",
+        "ut2": "UT2",
+        "ut3": "UT3",
+        "ut4": "UT4",
+        "ut5": "UT5"
+      },
+      "direct_structural_columns": {
+        "id": "CauseID",
+        "position": "Indx",
+        "parent_id": "EffectID",
+        "analysis_id": "AnalysisID",
+        "failure_id": "FailureID"
+      },
+      "insert_defaults": {
+        "ReliabilityTypeID": 1,
+        "RamoID": 0,
+        "TargetReliability": 0.99,
+        "TargetAvailability": 0.99,
+        "FracasCauseID": 0,
+        "LastDefinedRamoID": 0,
+        "MirrorGroupID": 0
+      },
+      "rating_scale_types": {
+        "occurrence": 2,
+        "detection": 3,
+        "revised_occurrence": 2,
+        "revised_detection": 3
+      },
+      "text_limit_overrides": {
+        "short_description": 50
+      }
+    },
+    {
+      "id": "CLI",
+      "type": "component",
+      "source": "connector/xfmea_tester.py",
+      "purpose": "Interactive tester, in-place unless opened read-only"
+    },
+    {
+      "id": "Streamlit",
+      "type": "component",
+      "source": "connector/streamlit_app.py",
+      "purpose": "Optional snapshot browser and checks"
+    },
+    {
+      "id": "Checks",
+      "type": "component",
+      "source": "connector/connector_checks.py",
+      "purpose": "Check copies and verify source integrity"
+    },
+    {
+      "id": "Legacy",
+      "type": "component",
+      "source": "connector/xfmea_project.py",
+      "purpose": "Dictionary API exports"
+    },
+    {
+      "id": "TypedAPI",
+      "type": "component",
+      "source": "connector/xfmea/session.py",
+      "purpose": "Factories, typed Session and handle lifetime"
+    },
+    {
+      "id": "TypedProject",
+      "type": "component",
+      "source": "connector/xfmea/project.py",
+      "purpose": "Typed Project collections and queries"
+    },
+    {
+      "id": "Models",
+      "type": "component",
+      "source": "connector/xfmea/models.py",
+      "purpose": "Immutable records, scoped collections and context"
+    },
+    {
+      "id": "Backends",
+      "type": "component",
+      "source": "connector/xfmea/backends/__init__.py",
+      "purpose": "Shared Windows factories"
+    },
+    {
+      "id": "ProjectSession",
+      "type": "component",
+      "source": "connector/xfmea_rsdb/__init__.py",
+      "purpose": "ProjectSession, verification and working files"
+    },
+    {
+      "id": "Staging",
+      "type": "component",
+      "source": "connector/xfmea_write.py",
+      "purpose": "Digest checks and no-overwrite copy publication"
+    },
+    {
+      "id": "Queries",
+      "type": "component",
+      "source": "connector/xfmea/services/view.py",
+      "purpose": "ProjectView traversal, key scopes and matching"
+    },
+    {
+      "id": "KeyedEditor",
+      "type": "component",
+      "source": "connector/xfmea/services/editor.py",
+      "purpose": "KeyedEditor.upsert and change_key"
+    },
+    {
+      "id": "Editor",
+      "type": "component",
+      "source": "connector/xfmea/services/editor.py",
+      "purpose": "Validate and apply record changes"
+    },
+    {
+      "id": "Hierarchy",
+      "type": "component",
+      "source": "connector/xfmea/services/hierarchy.py",
+      "purpose": "Dependency blockers and sibling placement"
+    },
+    {
+      "id": "Assembly",
+      "type": "component",
+      "source": "connector/xfmea/services/schema.py",
+      "purpose": "_assemble resolves and validates parents"
+    },
+    {
+      "id": "Store",
+      "type": "component",
+      "source": "connector/xfmea/backends/rsdb.py",
+      "purpose": "_Store caches rows and binds SQL parameters"
+    },
+    {
+      "id": "Bridge",
+      "type": "component",
+      "source": "connector/xfmea_rsdb/bridge.py",
+      "purpose": "Launch worker and exchange private pipe messages"
+    },
+    {
+      "id": "Worker",
+      "type": "component",
+      "source": "connector/xfmea_rsdb/worker.ps1",
+      "purpose": "Check permissions and execute SQL on RSConnection"
+    },
+    {
+      "id": "D1",
+      "type": "decision",
+      "source": "docs/decisions.md",
+      "title": "Use the installed Windows RSDB component"
+    },
+    {
+      "id": "D2",
+      "type": "decision",
+      "source": "docs/decisions.md",
+      "title": "Keep the core independent of the UI"
+    },
+    {
+      "id": "D3",
+      "type": "decision",
+      "source": "docs/decisions.md",
+      "title": "Separate snapshots, copy publication and in-place saves"
+    },
+    {
+      "id": "D4",
+      "type": "decision",
+      "source": "docs/decisions.md",
+      "title": "Verify commits and never replay an uncertain write"
+    },
+    {
+      "id": "D5",
+      "type": "decision",
+      "source": "docs/decisions.md",
+      "title": "Keep import identity separate from database identity"
+    },
+    {
+      "id": "D6",
+      "type": "decision",
+      "source": "docs/decisions.md",
+      "title": "Require explicit deletion of an unreferenced leaf"
+    },
+    {
+      "id": "test_rsdb_session",
+      "type": "test_module",
+      "source": "connector/test_rsdb_session.py"
+    },
+    {
+      "id": "test_xfmea_api",
+      "type": "test_module",
+      "source": "connector/test_xfmea_api.py"
+    },
+    {
+      "id": "test_windows_rsdb",
+      "type": "test_module",
+      "source": "connector/test_windows_rsdb.py"
+    },
+    {
+      "id": "test_xfmea_tester",
+      "type": "test_module",
+      "source": "connector/test_xfmea_tester.py"
+    },
+    {
+      "id": "test_connector_checks",
+      "type": "test_module",
+      "source": "connector/test_connector_checks.py"
+    }
+  ],
+  "edges": [
+    {
+      "source": "Project",
+      "relation": "stored_in",
+      "target": "rsProject"
+    },
+    {
+      "source": "Analysis",
+      "relation": "stored_in",
+      "target": "fmAnalysis"
+    },
+    {
+      "source": "Analysis",
+      "relation": "belongs_to",
+      "target": "Project"
+    },
+    {
+      "source": "Analysis",
+      "relation": "has_source",
+      "target": "Item"
+    },
+    {
+      "source": "Item",
+      "relation": "belongs_to",
+      "target": "Project"
+    },
+    {
+      "source": "fmHierarchy",
+      "relation": "joins",
+      "target": "rsProject",
+      "column": "ProjectID",
+      "target_column": "ProjectID"
+    },
+    {
+      "source": "fmAnalysis",
+      "relation": "joins",
+      "target": "rsProject",
+      "column": "ProjectID",
+      "target_column": "ProjectID"
+    },
+    {
+      "source": "fmHierarchyAnalysis",
+      "relation": "joins",
+      "target": "rsProject",
+      "column": "ProjectID",
+      "target_column": "ProjectID"
+    },
+    {
+      "source": "fmScale",
+      "relation": "joins",
+      "target": "rsProject",
+      "column": "ProjectID",
+      "target_column": "ProjectID"
+    },
+    {
+      "source": "fmAnalysis",
+      "relation": "joins",
+      "target": "fmHierarchy",
+      "column": "SourceHID",
+      "target_column": "HID"
+    },
+    {
+      "source": "fmHierarchyAnalysis",
+      "relation": "joins",
+      "target": "fmHierarchy",
+      "column": "HID",
+      "target_column": "HID"
+    },
+    {
+      "source": "fmHierarchyAnalysis",
+      "relation": "joins",
+      "target": "fmAnalysis",
+      "column": "AnalysisID",
+      "target_column": "AnalysisID"
+    },
+    {
+      "source": "fmEffectGrouped",
+      "relation": "joins",
+      "target": "fmEffect",
+      "column": "EffectID",
+      "target_column": "EffectID"
+    },
+    {
+      "source": "fmCause",
+      "relation": "joins",
+      "target": "fmFailure",
+      "column": "FailureID",
+      "target_column": "FailureID"
+    },
+    {
+      "source": "Cause",
+      "relation": "references",
+      "target": "Failure",
+      "rule": "Must match the parent effect's failure."
+    },
+    {
+      "source": "Item",
+      "relation": "child_of",
+      "target": "Item",
+      "optional": true
+    },
+    {
+      "source": "fmHierarchy",
+      "relation": "joins",
+      "target": "fmHierarchy",
+      "column": "ParentID",
+      "target_column": "HID"
+    },
+    {
+      "source": "Item",
+      "relation": "stored_in",
+      "target": "fmHierarchy"
+    },
+    {
+      "source": "Item",
+      "relation": "represented_by",
+      "target": "Models",
+      "symbol": "Item"
+    },
+    {
+      "source": "Item",
+      "relation": "assembled_by",
+      "target": "Assembly"
+    },
+    {
+      "source": "Item",
+      "relation": "edited_by",
+      "target": "Editor"
+    },
+    {
+      "source": "Function",
+      "relation": "belongs_to",
+      "target": "Analysis"
+    },
+    {
+      "source": "fmFunction",
+      "relation": "joins",
+      "target": "fmAnalysis",
+      "column": "AnalysisID",
+      "target_column": "AnalysisID"
+    },
+    {
+      "source": "Function",
+      "relation": "child_of",
+      "target": "Item",
+      "optional": false,
+      "via": [
+        "fmFunction.AnalysisID",
+        "fmAnalysis.AnalysisID",
+        "fmAnalysis.SourceHID",
+        "fmHierarchy.HID"
+      ]
+    },
+    {
+      "source": "Function",
+      "relation": "stored_in",
+      "target": "fmFunction"
+    },
+    {
+      "source": "Function",
+      "relation": "represented_by",
+      "target": "Models",
+      "symbol": "Function"
+    },
+    {
+      "source": "Function",
+      "relation": "assembled_by",
+      "target": "Assembly"
+    },
+    {
+      "source": "Function",
+      "relation": "edited_by",
+      "target": "Editor"
+    },
+    {
+      "source": "Failure",
+      "relation": "belongs_to",
+      "target": "Analysis"
+    },
+    {
+      "source": "fmFailure",
+      "relation": "joins",
+      "target": "fmAnalysis",
+      "column": "AnalysisID",
+      "target_column": "AnalysisID"
+    },
+    {
+      "source": "Failure",
+      "relation": "child_of",
+      "target": "Function",
+      "optional": false
+    },
+    {
+      "source": "fmFailure",
+      "relation": "joins",
+      "target": "fmFunction",
+      "column": "FunctionID",
+      "target_column": "FunctionID"
+    },
+    {
+      "source": "Failure",
+      "relation": "stored_in",
+      "target": "fmFailure"
+    },
+    {
+      "source": "Failure",
+      "relation": "represented_by",
+      "target": "Models",
+      "symbol": "Failure"
+    },
+    {
+      "source": "Failure",
+      "relation": "assembled_by",
+      "target": "Assembly"
+    },
+    {
+      "source": "Failure",
+      "relation": "edited_by",
+      "target": "Editor"
+    },
+    {
+      "source": "Effect",
+      "relation": "belongs_to",
+      "target": "Analysis"
+    },
+    {
+      "source": "fmEffect",
+      "relation": "joins",
+      "target": "fmAnalysis",
+      "column": "AnalysisID",
+      "target_column": "AnalysisID"
+    },
+    {
+      "source": "Effect",
+      "relation": "child_of",
+      "target": "Failure",
+      "optional": false
+    },
+    {
+      "source": "fmEffect",
+      "relation": "joins",
+      "target": "fmFailure",
+      "column": "FailureID",
+      "target_column": "FailureID"
+    },
+    {
+      "source": "Effect",
+      "relation": "stored_in",
+      "target": "fmEffect"
+    },
+    {
+      "source": "Effect",
+      "relation": "represented_by",
+      "target": "Models",
+      "symbol": "Effect"
+    },
+    {
+      "source": "Effect",
+      "relation": "assembled_by",
+      "target": "Assembly"
+    },
+    {
+      "source": "Effect",
+      "relation": "edited_by",
+      "target": "Editor"
+    },
+    {
+      "source": "Effect",
+      "relation": "uses_scale",
+      "target": "fmScale"
+    },
+    {
+      "source": "Cause",
+      "relation": "belongs_to",
+      "target": "Analysis"
+    },
+    {
+      "source": "fmCause",
+      "relation": "joins",
+      "target": "fmAnalysis",
+      "column": "AnalysisID",
+      "target_column": "AnalysisID"
+    },
+    {
+      "source": "Cause",
+      "relation": "child_of",
+      "target": "Effect",
+      "optional": false
+    },
+    {
+      "source": "fmCause",
+      "relation": "joins",
+      "target": "fmEffect",
+      "column": "EffectID",
+      "target_column": "EffectID"
+    },
+    {
+      "source": "Cause",
+      "relation": "stored_in",
+      "target": "fmCause"
+    },
+    {
+      "source": "Cause",
+      "relation": "represented_by",
+      "target": "Models",
+      "symbol": "Cause"
+    },
+    {
+      "source": "Cause",
+      "relation": "assembled_by",
+      "target": "Assembly"
+    },
+    {
+      "source": "Cause",
+      "relation": "edited_by",
+      "target": "Editor"
+    },
+    {
+      "source": "Cause",
+      "relation": "uses_scale",
+      "target": "fmScale"
+    },
+    {
+      "source": "CLI",
+      "relation": "uses",
+      "target": "Legacy"
+    },
+    {
+      "source": "Streamlit",
+      "relation": "uses",
+      "target": "Checks"
+    },
+    {
+      "source": "Streamlit",
+      "relation": "uses",
+      "target": "TypedAPI"
+    },
+    {
+      "source": "Checks",
+      "relation": "uses",
+      "target": "TypedAPI"
+    },
+    {
+      "source": "Legacy",
+      "relation": "exports_from",
+      "target": "Backends"
+    },
+    {
+      "source": "TypedAPI",
+      "relation": "wraps",
+      "target": "Backends"
+    },
+    {
+      "source": "TypedAPI",
+      "relation": "exposes",
+      "target": "TypedProject"
+    },
+    {
+      "source": "TypedProject",
+      "relation": "uses",
+      "target": "Models"
+    },
+    {
+      "source": "Models",
+      "relation": "delegates_to",
+      "target": "Queries"
+    },
+    {
+      "source": "Models",
+      "relation": "delegates_to",
+      "target": "ProjectSession"
+    },
+    {
+      "source": "Backends",
+      "relation": "opens",
+      "target": "ProjectSession"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "uses",
+      "target": "Staging"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "uses",
+      "target": "Editor"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "uses",
+      "target": "Store"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "uses",
+      "target": "Bridge"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "inherits_operations_from",
+      "target": "KeyedEditor"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "inherits_operations_from",
+      "target": "Queries"
+    },
+    {
+      "source": "KeyedEditor",
+      "relation": "matches_with",
+      "target": "Queries"
+    },
+    {
+      "source": "KeyedEditor",
+      "relation": "writes_through",
+      "target": "Editor"
+    },
+    {
+      "source": "Editor",
+      "relation": "uses",
+      "target": "Hierarchy"
+    },
+    {
+      "source": "Editor",
+      "relation": "uses",
+      "target": "Store"
+    },
+    {
+      "source": "Editor",
+      "relation": "uses",
+      "target": "fmScale"
+    },
+    {
+      "source": "Editor",
+      "relation": "uses",
+      "target": "rsUser"
+    },
+    {
+      "source": "Editor",
+      "relation": "checks_links_in",
+      "target": "fmHierarchyAnalysis"
+    },
+    {
+      "source": "Editor",
+      "relation": "checks_links_in",
+      "target": "fmEffectGrouped"
+    },
+    {
+      "source": "Editor",
+      "relation": "allocates_with",
+      "target": "rsNextID"
+    },
+    {
+      "source": "Editor",
+      "relation": "creates_on_demand",
+      "target": "Analysis"
+    },
+    {
+      "source": "Store",
+      "relation": "uses",
+      "target": "Assembly"
+    },
+    {
+      "source": "Store",
+      "relation": "uses",
+      "target": "Bridge"
+    },
+    {
+      "source": "Bridge",
+      "relation": "launches",
+      "target": "Worker"
+    },
+    {
+      "source": "Backends",
+      "relation": "explained_by",
+      "target": "D1"
+    },
+    {
+      "source": "Bridge",
+      "relation": "explained_by",
+      "target": "D1"
+    },
+    {
+      "source": "Worker",
+      "relation": "explained_by",
+      "target": "D1"
+    },
+    {
+      "source": "Streamlit",
+      "relation": "explained_by",
+      "target": "D2"
+    },
+    {
+      "source": "CLI",
+      "relation": "explained_by",
+      "target": "D2"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "explained_by",
+      "target": "D3"
+    },
+    {
+      "source": "Staging",
+      "relation": "explained_by",
+      "target": "D3"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "explained_by",
+      "target": "D4"
+    },
+    {
+      "source": "Store",
+      "relation": "explained_by",
+      "target": "D4"
+    },
+    {
+      "source": "Bridge",
+      "relation": "explained_by",
+      "target": "D4"
+    },
+    {
+      "source": "KeyedEditor",
+      "relation": "explained_by",
+      "target": "D5"
+    },
+    {
+      "source": "Queries",
+      "relation": "explained_by",
+      "target": "D5"
+    },
+    {
+      "source": "Models",
+      "relation": "explained_by",
+      "target": "D5"
+    },
+    {
+      "source": "Hierarchy",
+      "relation": "explained_by",
+      "target": "D6"
+    },
+    {
+      "source": "Editor",
+      "relation": "explained_by",
+      "target": "D6"
+    },
+    {
+      "source": "Worker",
+      "relation": "explained_by",
+      "target": "D6"
+    },
+    {
+      "source": "Item",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_corrupt_hierarchy_rejected"
+    },
+    {
+      "source": "Analysis",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_update_only_commit_checks_analysis_links_before_saving"
+    },
+    {
+      "source": "Function",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_move_each_analysis_record_and_its_children"
+    },
+    {
+      "source": "Effect",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_scales_checked_before_write_and_before_commit"
+    },
+    {
+      "source": "Cause",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_upsert_all_types_repeated_import_and_rollback"
+    },
+    {
+      "source": "Hierarchy",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_recheck_delete_after_transaction_begins"
+    },
+    {
+      "source": "Store",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_stale_session_cannot_overwrite_newer_value"
+    },
+    {
+      "source": "Staging",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_failed_close_never_publishes_a_commit"
+    },
+    {
+      "source": "ProjectSession",
+      "relation": "tested_by",
+      "target": "test_rsdb_session",
+      "method": "test_failed_rollback_cannot_auto_commit_on_exit"
+    },
+    {
+      "source": "Models",
+      "relation": "tested_by",
+      "target": "test_xfmea_api",
+      "method": "test_rollback_reuses_ids_and_expires_handles"
+    },
+    {
+      "source": "KeyedEditor",
+      "relation": "tested_by",
+      "target": "test_xfmea_api",
+      "method": "test_matching_scope_and_collisions"
+    },
+    {
+      "source": "TypedAPI",
+      "relation": "tested_by",
+      "target": "test_xfmea_api",
+      "method": "test_commit_failure_distinguishes_unconfirmed_and_committed"
+    },
+    {
+      "source": "Backends",
+      "relation": "tested_by",
+      "target": "test_windows_rsdb",
+      "method": "test_no_fallback_to_standalone_driver"
+    },
+    {
+      "source": "CLI",
+      "relation": "tested_by",
+      "target": "test_xfmea_tester",
+      "method": "test_create_hierarchy_edit_save_and_discard"
+    },
+    {
+      "source": "Checks",
+      "relation": "tested_by",
+      "target": "test_connector_checks",
+      "method": "test_edit_only_temporary_copies"
+    }
+  ]
+}
